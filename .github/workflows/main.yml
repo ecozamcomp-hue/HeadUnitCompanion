@@ -32,8 +32,9 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           PW: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          if [ "$(printenv KEYSTORE_B64 | wc -c)" -gt 100 ]; then
-            printenv KEYSTORE_B64 | base64 --decode > release.keystore
+          CLEAN_B64=$(printenv KEYSTORE_B64 | tr -d '[:space:]')
+          if [ ${#CLEAN_B64} -gt 100 ] && echo "$CLEAN_B64" | base64 --decode > release.keystore 2>/dev/null; then
+            echo "Keystore restored successfully"
           else
             rm -f release.keystore
             keytool -genkeypair -v -keystore release.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias headunit -storepass "$(printenv PW)" -keypass "$(printenv PW)" -dname "CN=HeadUnit Companion, OU=OpenSource, O=Community"
