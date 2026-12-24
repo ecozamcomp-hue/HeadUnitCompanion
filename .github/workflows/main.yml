@@ -46,6 +46,7 @@ jobs:
           if [ "$(printenv KEYSTORE_B64 | wc -c)" -gt 100 ]; then
             printenv KEYSTORE_B64 | base64 --decode > release.keystore
           else
+            rm -f release.keystore
             keytool -genkeypair -v -keystore release.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias headunit -storepass "$(printenv PW)" -keypass "$(printenv PW)" -dname "CN=HeadUnit Companion, OU=OpenSource, O=Community"
             echo "### Keystore Base64" >> "$GITHUB_STEP_SUMMARY"
             base64 -w 0 release.keystore >> "$GITHUB_STEP_SUMMARY"
