@@ -33,15 +33,6 @@ jobs:
         run: |
           printenv KEYSTORE_B64 | tr -d '[:space:]' | base64 --decode > release.keystore
 
-          if [ ${#CLEAN_B64} -gt 100 ] && echo "$CLEAN_B64" | base64 --decode > release.keystore 2>/dev/null; then
-            echo "Keystore restored successfully"
-          else
-            rm -f release.keystore
-            keytool -genkeypair -v -keystore release.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias headunit -storepass "$(printenv PW)" -keypass "$(printenv PW)" -dname "CN=HeadUnit Companion, OU=OpenSource, O=Community"
-            echo "### Keystore Base64" >> "$GITHUB_STEP_SUMMARY"
-            base64 -w 0 release.keystore >> "$GITHUB_STEP_SUMMARY"
-          fi
-
       - name: Build Release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
