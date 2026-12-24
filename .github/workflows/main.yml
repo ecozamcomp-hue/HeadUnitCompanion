@@ -26,21 +26,29 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-
       - name: Prepare Permanent Keystore
         env:
-          KEYSTORE_B64: \${{ secrets.KEYSTORE_BASE64 }}
-          PW: \${{ secrets.SIGNING_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          PW: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          if [ \${#KEYSTORE_B64} -gt 100 ]; then
-            echo "\$KEYSTORE_B64" | base64 --decode > release.keystore
+          if [ "$(printenv KEYSTORE_B64 | wc -c)" -gt 100 ]; then
+            printenv KEYSTORE_B64 | base64 --decode > release.keystore
           else
-            keytool -genkeypair -v -keystore release.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias headunit -storepass "PW" -keypass "PW" -dname "CN=HeadUnit Companion, OU=OpenSource, O=Community"
-            echo "### 🔑 Скопируй эту строку в секрет KEYSTORE_BASE64:" >> \$GITHUB_STEP_SUMMARY
-            echo '```text' >> \$GITHUB_STEP_SUMMARY
-            base64 -w 0 release.keystore >> \$GITHUB_STEP_SUMMARY
-            echo "" >> \$GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
+            keytool -genkeypair -v -keystore release.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias headunit -storepass "$(printenv PW)" -keypass "$(printenv PW)" -dname "CN=HeadUnit Companion, OU=OpenSource, O=Community"
+            echo "### Keystore Base64" >> "$GITHUB_STEP_SUMMARY"
+            base64 -w 0 release.keystore >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Prepare Permanent Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          PW: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ "$(printenv KEYSTORE_B64 | wc -c)" -gt 100 ]; then
+            printenv KEYSTORE_B64 | base64 --decode > release.keystore
+          else
+            keytool -genkeypair -v -keystore release.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias headunit -storepass "$(printenv PW)" -keypass "$(printenv PW)" -dname "CN=HeadUnit Companion, OU=OpenSource, O=Community"
+            echo "### Keystore Base64" >> "$GITHUB_STEP_SUMMARY"
+            base64 -w 0 release.keystore >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Build Release APK
