@@ -27,12 +27,12 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Prepare Permanent Keystore
+      - name: Restore Permanent Keystore
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
-          PW: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          CLEAN_B64=$(printenv KEYSTORE_B64 | tr -d '[:space:]')
+          printenv KEYSTORE_B64 | tr -d '[:space:]' | base64 --decode > release.keystore
+
           if [ ${#CLEAN_B64} -gt 100 ] && echo "$CLEAN_B64" | base64 --decode > release.keystore 2>/dev/null; then
             echo "Keystore restored successfully"
           else
