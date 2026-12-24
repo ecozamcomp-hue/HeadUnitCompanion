@@ -1,13 +1,11 @@
 package com.headunit.companion
 
 import android.app.ActivityManager
-import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.ConnectivityManager
 import android.net.LinkProperties
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -15,6 +13,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,17 +26,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.net.Inet4Address
 
-data class AppEntry(val label: String, val packageName: String)
+data class AppEntry(val label: String, val packageName: String, val icon: ImageBitmap?)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -239,10 +242,10 @@ fun DashboardTab(
                 BigActionButton(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Default.VolumeUp,
-                    title = t("Звук и баланс", "Sound & Audio", "声音设置"),
-                    subtitle = t("Микшер ГУ", "Audio settings", "调整音量通道"),
-                    accent = Color(0xFFF472B6),
-                  onClick = { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
+title = t("Звук и баланс", "Sound & Audio", "声音设置"),
+subtitle = t("Микшер ГУ", "Audio settings", "调整音量通道"),
+accent = Color(0xFFF472B6),
+onClick = { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
 )
 }
 }
@@ -258,7 +261,14 @@ val installedApps = remember {
 val pm = context.packageManager
 pm.getInstalledApplications(0)
 .filter { pm.getLaunchIntentForPackage(it.packageName) != null && it.packageName != context.packageName }
-.map { AppEntry(pm.getApplicationLabel(it).toString(), it.packageName) }
+.map {
+val bmp = try {
+pm.getApplicationIcon(it).toBitmap(72, 72).asImageBitmap()
+} catch (_: Exception) {
+null
+}
+AppEntry(pm.getApplicationLabel(it).toString(), it.packageName, bmp)
+}
 .sortedBy { it.label.lowercase() }
 }
 val filtered = installedApps.filter {
@@ -330,6 +340,16 @@ modifier = Modifier.padding(14.dp),
 verticalAlignment = Alignment.CenterVertically
 ) {
 Checkbox(checked = isChecked, onCheckedChange = null)
+Spacer(Modifier.width(10.dp))
+if (app.icon != null) {
+Image(
+bitmap = app.icon,
+contentDescription = null,
+modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+)
+} else {
+Icon(Icons.Default.Apps, contentDescription = null, modifier = Modifier.size(40.dp), tint = Color(0xFF38BDF8))
+}
 Spacer(Modifier.width(12.dp))
 Column(modifier = Modifier.weight(1f)) {
 Text(app.label, fontWeight = FontWeight.Bold, fontSize = 16.sp)
